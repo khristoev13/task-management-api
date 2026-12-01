@@ -48,35 +48,35 @@ The PyTest suite covers:
 
 ### 1. Clone the repository
 
-git clone https://github.com/khristoev13/task-management-api
+`git clone https://github.com/khristoev13/task-management-api`
 
-cd task-management-api
+`cd task-management-api`
 
 ### 2. Create a virtual environment
 
-python -m venv .venv
+`python -m venv .venv`
 
 ### 3. Activate the environment
 
 macOS / Linux:
 
-source .venv/bin/activate
+`source .venv/bin/activate`
 
 Windows:
 
-.venv\Scripts\activate
+`.venv\Scripts\activate`
 
 ### 4. Install dependencies
 
-pip install -r requirements.txt
+`pip install -r requirements.txt`
 
 ### 5. Run automated tests
 
-pytest -v
+`pytest -v`
 
 ### 6. Run tests with coverage
 
-pytest --cov --cov-report=term-missing
+`pytest --cov --cov-report=term-missing`
 
 ## CI/CD
 

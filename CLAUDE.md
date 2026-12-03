@@ -35,7 +35,7 @@ No linter or formatter is configured.
 
 - The `client` fixture creates a fresh in-memory SQLite engine per test (`StaticPool`, so all sessions share one connection) and overrides the `get_session` dependency.
 - The app's `lifespan` only calls `create_db_and_tables()` when `app.dependency_overrides` is empty. This is what stops tests from creating the real `tasks.db`. Keep that check if you change startup logic, and don't add production dependency overrides without accounting for it.
-- The fixture creates tables explicitly with `tables=[Task.__table__]`. **Any new table model must be added there**, or tests will fail with missing-table errors.
+- The fixture calls `SQLModel.metadata.create_all(engine)`, which creates every table model registered by importing `app.main`. A new table model only needs to be imported (directly or indirectly) by `app.main`.
 
 ## Test conventions
 

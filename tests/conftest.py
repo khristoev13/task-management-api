@@ -7,9 +7,6 @@ from sqlmodel import Session, SQLModel, create_engine
 
 from app.database import get_session
 from app.main import app
-from app.models import Task
-
-# Import Task so SQLModel registers its table metadata.
 
 
 @pytest.fixture
@@ -20,7 +17,7 @@ def client() -> Iterator[TestClient]:
         poolclass=StaticPool,
     )
 
-    SQLModel.metadata.create_all(engine, tables=[Task.__table__])
+    SQLModel.metadata.create_all(engine)
 
     def get_test_session():
         with Session(engine) as session:

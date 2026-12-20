@@ -24,9 +24,9 @@ const taskLifecycleDuration = new Trend("task_lifecycle_duration", true);
 export const options = {
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   stages: [
-    { duration: "10s", target: 20 },
-    { duration: "40s", target: 10 },
-    { duration: "5s", target: 0 },
+    { duration: "30s", target: 100 },
+    { duration: "1m", target: 100 },
+    { duration: "10s", target: 0 },
   ],
   thresholds: {
     // Pass/fail criterion, plus an early abort if the API is clearly broken

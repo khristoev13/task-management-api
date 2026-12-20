@@ -36,6 +36,10 @@ class TaskResponse(BaseModel):
 
 
 class Task(SQLModel, table=True):
+    # AUTOINCREMENT stops SQLite from reusing the id of a deleted task for a
+    # new one, so a stale id can never point at a different task.
+    __table_args__ = {"sqlite_autoincrement": True}
+
     id: int | None = SQLField(default=None, primary_key=True)
     title: str
     description: str | None = None

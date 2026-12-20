@@ -132,6 +132,25 @@ def test_delete_task(client: TestClient):
     assert get_response.status_code == 404, get_response.text
 
 
+def test_deleted_task_id_is_not_reused(client: TestClient):
+    create_response = client.post("/tasks", json={"title": fake.sentence()})
+    assert create_response.status_code == 201, create_response.text
+
+    deleted_id = create_response.json()["id"]
+
+    delete_response = client.delete(f"/tasks/{deleted_id}")
+    assert delete_response.status_code == 204, delete_response.text
+
+    new_task_response = client.post("/tasks", json={"title": fake.sentence()})
+    assert new_task_response.status_code == 201, new_task_response.text
+
+    assert new_task_response.json()["id"] > deleted_id
+
+    get_response = client.get(f"/tasks/{deleted_id}")
+
+    assert get_response.status_code == 404, get_response.text
+
+
 def test_get_non_existent_task(client: TestClient):
     non_existent_id = 9999
 

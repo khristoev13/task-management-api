@@ -7,21 +7,22 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 const REQUEST_TIMEOUT = "5s";
 
 // Latency budgets in ms as [p95, p99]. Writes get more headroom than reads
-// because every write commits to SQLite. These are starting points:
-// calibrate them against baseline runs on the target environment.
+// because every write commits to SQLite. Calibrated to ~10x the GitHub
+// Actions baseline (p95: writes ≤4 ms, reads ≤2 ms) to absorb runner noise.
 const LATENCY_BUDGETS = {
-  create_task: [300, 800],
-  get_task: [200, 500],
-  list_tasks: [200, 500],
-  update_task: [300, 800],
-  delete_task: [300, 800],
-  get_deleted_task: [200, 500],
+  create_task: [50, 100],
+  get_task: [25, 50],
+  list_tasks: [25, 50],
+  update_task: [50, 100],
+  delete_task: [50, 100],
+  get_deleted_task: [25, 50],
 };
 
 // End-to-end time of one create → delete lifecycle, excluding think time.
 const taskLifecycleDuration = new Trend("task_lifecycle_duration", true);
 
 export const options = {
+  summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   stages: [
     { duration: "10s", target: 20 },
     { duration: "40s", target: 10 },
@@ -35,7 +36,7 @@ export const options = {
       { threshold: "rate<0.10", abortOnFail: true, delayAbortEval: "10s" },
     ],
     checks: ["rate>0.99"],
-    task_lifecycle_duration: ["p(95)<1500"],
+    task_lifecycle_duration: ["p(95)<200"],
     ...Object.fromEntries(
       Object.entries(LATENCY_BUDGETS).map(([endpoint, [p95, p99]]) => [
         `http_req_duration{endpoint:${endpoint}}`,

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project purpose
 
-A practice project for Python API automation testing: a small FastAPI + SQLModel task CRUD API, with the PyTest suite as the main deliverable. Changes to the API usually need matching tests in `tests/test_tasks.py`.
+A practice project for Python API automation testing: a small FastAPI + SQLModel task CRUD API, with the PyTest suite as the main deliverable. Changes to the API usually need matching tests in `tests/test_tasks.py`, and changes to endpoints or the response shape may also need `tests/k6-tests.js` updated.
 
 ## Commands
 
@@ -20,15 +20,17 @@ pytest tests/test_tasks.py::test_create_task                      # single test
 pytest "tests/test_tasks.py::test_update_task_status[todo_to_done]"  # single parametrized case (by pytest.param id)
 pytest -k boundary                      # by keyword
 pytest --cov=app --cov-report=term-missing   # coverage, same as CI
+k6 run tests/k6-tests.js                # performance tests; needs a running server (BASE_URL env overrides host)
 ```
 
-No linter or formatter is configured.
+No linter or formatter is configured; `pyrightconfig.json` only points basedpyright at `.venv`.
 
 ## Architecture
 
 - `app/models.py` separates **API schemas** (`TaskCreate`, `TaskUpdate`, `TaskResponse` — plain Pydantic `BaseModel`) from the **table model** (`Task`, SQLModel `table=True`). All input validation (title 1–100 chars, `TaskStatus` enum) lives on the Pydantic schemas; the table has no constraints. `TaskCreate` intentionally has no `status` — new tasks are always `todo`, and status changes only go through PATCH.
 - `app/main.py` holds all endpoints; the DB session is injected via `SessionDep = Annotated[Session, Depends(get_session)]`.
 - PATCH uses `model_dump(exclude_unset=True)`. Because `TaskUpdate` fields are optional, an explicit `null` for `title`/`status` passes Pydantic validation, so the handler rejects it manually with a 422 whose `detail` is a **string** ("Title cannot be null" / "Status cannot be null") — unlike Pydantic validation errors, where `detail` is a list of error objects. Tests assert on both shapes.
+- `Task` sets `sqlite_autoincrement` so ids of deleted tasks are never reused (covered by `test_deleted_task_id_is_not_reused`). `create_all` doesn't alter existing tables, so delete an old local `tasks.db` to pick up table changes.
 - `app/database.py` uses a relative SQLite path (`sqlite:///./tasks.db`), so the DB file is created in the current working directory.
 
 ### Test DB wiring (spans `app/main.py` and `tests/conftest.py`)
@@ -47,6 +49,12 @@ Follow the existing style in `tests/test_tasks.py`:
 - Validation tests assert the exact Pydantic error `type` (e.g. `string_too_short`, `enum`, `missing`) and `loc` (e.g. `["body", "title"]`), so upgrading Pydantic or FastAPI may change these values.
 - `Faker` (module-level `fake`) is used for arbitrary titles and descriptions.
 
+## Performance tests (`tests/k6-tests.js`)
+
+- Each iteration runs a full create → get → list → patch → delete → get-404 lifecycle against a live server, so it writes to the real `tasks.db`.
+- Per-endpoint p95/p99 thresholds are generated from `LATENCY_BUDGETS`, keyed by the `endpoint` request tag; a new request needs a tag and a budget entry.
+- The post-delete GET marks 404 as expected via `responseCallback` so it doesn't count toward `http_req_failed`.
+
 ## CI
 
-`.github/workflows/tests.yml` runs on push/PR to `main`. It runs pytest with `--junitxml=reports/junit.xml --cov=app`, uploads the JUnit report as an artifact, and publishes it as a check via `mikepenz/action-junit-report` (this needs the `checks: write` permission). `reports/`, `*.db` and `.coverage` are gitignored.
+`.github/workflows/tests.yml` runs on push/PR to `main`. It runs pytest with `--junitxml=reports/junit.xml --cov=app`, uploads the JUnit report as an artifact, and publishes it as a check via `mikepenz/action-junit-report` (this needs the `checks: write` permission). A second `performance` job (`needs: test`) starts `uvicorn` in the background, waits for `/health`, and runs `k6 run tests/k6-tests.js` (k6 comes from `grafana/setup-k6-action`). k6 exits non-zero when a threshold fails, and that fails the job. `reports/`, `*.db` and `.coverage` are gitignored.

@@ -18,6 +18,7 @@ and an automated test suite implemented using PyTest.
 - pytest-cov
 - FastAPI TestClient
 - Faker
+- k6 (performance tests)
 - GitHub Actions
 
 ## Project Overview
@@ -58,6 +59,7 @@ Notes:
 - `PATCH` accepts any subset of `title`, `description` and `status`.
   Setting `title` or `status` to `null` is rejected with `422`.
 - A missing task returns `404` with `{"detail": "Task not found"}`.
+- IDs of deleted tasks are never reused.
 
 ### Example
 
@@ -175,6 +177,15 @@ pytest --cov=app --cov-report=term-missing
 pytest --junitxml=reports/junit.xml
 ```
 
+### Run performance tests
+
+Requires [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) and a
+running API (the script creates and deletes tasks in the real `tasks.db`):
+
+```bash
+k6 run tests/k6-tests.js        # set BASE_URL to target another host
+```
+
 ## CI/CD
 
 GitHub Actions (`.github/workflows/tests.yml`) runs the test suite on:
@@ -192,6 +203,10 @@ The pipeline:
 
 The coverage summary is printed in the job log.
 
+If the tests pass, a second job runs the k6 performance tests (`tests/k6-tests.js`)
+against a local Uvicorn server. The job fails if any k6 threshold is breached,
+and uploads the k6 summary and server log as the `k6-performance-report` artifact.
+
 ## Project Structure
 
 ```
@@ -207,9 +222,11 @@ task-management-api/
 ├── tests
 │   ├── __init__.py
 │   ├── conftest.py     # PyTest fixtures and test DB setup
+│   ├── k6-tests.js     # k6 performance test script
 │   └── test_tasks.py   # API endpoint tests
 ├── .gitignore
 ├── LICENSE
+├── pyrightconfig.json  # Points Pyright/Pylance at .venv
 ├── pytest.ini          # PyTest configuration
 ├── README.md
 └── requirements.txt

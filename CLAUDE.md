@@ -31,7 +31,7 @@ No linter or formatter is configured; `pyrightconfig.json` only points basedpyri
 - `app/main.py` holds all endpoints; the DB session is injected via `SessionDep = Annotated[Session, Depends(get_session)]`.
 - PATCH uses `model_dump(exclude_unset=True)`. Because `TaskUpdate` fields are optional, an explicit `null` for `title`/`status` passes Pydantic validation, so the handler rejects it manually with a 422 whose `detail` is a **string** ("Title cannot be null" / "Status cannot be null") — unlike Pydantic validation errors, where `detail` is a list of error objects. Tests assert on both shapes.
 - `Task` sets `sqlite_autoincrement` so ids of deleted tasks are never reused (covered by `test_deleted_task_id_is_not_reused`). `create_all` doesn't alter existing tables, so delete an old local `tasks.db` to pick up table changes.
-- `app/database.py` uses a relative SQLite path (`sqlite:///./tasks.db`), so the DB file is created in the current working directory.
+- `app/database.py` uses a relative SQLite path (`sqlite:///./tasks.db`), so the DB file is created in the current working directory. A `connect` event listener enables WAL (Write-Ahead Logging) mode with `synchronous=NORMAL` so concurrent reads don't block on writes (the k6 latency thresholds depend on this, especially on slow CI disks). WAL adds `tasks.db-wal`/`tasks.db-shm` files next to the DB.
 
 ### Test DB wiring (spans `app/main.py` and `tests/conftest.py`)
 

@@ -21,6 +21,8 @@ venv/
 # OS & Local Databases
 .DS_Store
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 
 # Reports

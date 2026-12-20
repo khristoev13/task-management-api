@@ -7,12 +7,15 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 const REQUEST_TIMEOUT = "5s";
 
 // Latency budgets in ms as [p95, p99]. Writes get more headroom than reads
-// because every write commits to SQLite. Calibrated to ~10x the GitHub
-// Actions baseline (p95: writes ≤4 ms, reads ≤2 ms) to absorb runner noise.
+// because every write commits to SQLite. list_tasks is a read, but under
+// load its tail is as heavy as the writes', so it sits between the two.
+// Calibrated to ~2x the GitHub Actions baseline at the 100 VU plateau
+// (p95: writes ≤24 ms, list ≤25 ms, single-task reads ≤14 ms) to absorb
+// runner noise. Re-baseline whenever `stages` changes.
 const LATENCY_BUDGETS = {
   create_task: [50, 100],
   get_task: [25, 50],
-  list_tasks: [25, 50],
+  list_tasks: [40, 80],
   update_task: [50, 100],
   delete_task: [50, 100],
   get_deleted_task: [25, 50],
